@@ -5,15 +5,12 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - '*.zip'
+      - '**.zip'
       - '.github/workflows/android.yml'
 
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      ANDROID_HOME: /usr/local/lib/android/sdk
-      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout
@@ -30,14 +27,25 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract Android project
+      - name: Find and extract ZIP
         run: |
           mkdir project
-          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          echo "Repository files:"
+          find . -maxdepth 3 -type f
+          ZIP_FILE=$(find . -type f -iname '*.zip' -not -path './.git/*' | head -n 1)
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: ZIP file not found in repository"
+            exit 1
+          fi
+          echo "ZIP found: $ZIP_FILE"
           unzip -q "$ZIP_FILE" -d project
-          PROJECT_DIR=$(dirname "$(find project -name settings.gradle -print -quit)")
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-          echo "Found project at: $PROJECT_DIR"
+          PROJECT_DIR=$(find project -type f -name settings.gradle -print -quit | xargs -r dirname)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: settings.gradle not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project: $PROJECT_DIR"
 
       - name: Build APK
         run: gradle -p "$PROJECT_DIR" assembleDebug
@@ -46,5 +54,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: MazdoorHisab-APK
-          path: project/**/app/build/outputs/apk/debug/*.apk
+          path: '**/app/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
