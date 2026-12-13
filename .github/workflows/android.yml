@@ -33,18 +33,18 @@ jobs:
       - name: Extract Android project
         run: |
           mkdir project
-          unzip -q "$(find . -maxdepth 1 -name '*.zip' | head -n 1)" -d project
-
-      - name: Check Android SDK
-        run: |
-          ls "$ANDROID_HOME/platforms"
-          ls "$ANDROID_HOME/build-tools"
+          ZIP_FILE=$(find . -maxdepth 1 -name '*.zip' | head -n 1)
+          unzip -q "$ZIP_FILE" -d project
+          PROJECT_DIR=$(dirname "$(find project -name settings.gradle -print -quit)")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Found project at: $PROJECT_DIR"
 
       - name: Build APK
-        run: gradle -p project/MazdoorHisabAndroid assembleDebug
+        run: gradle -p "$PROJECT_DIR" assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MazdoorHisab-APK
-          path: project/MazdoorHisabAndroid/app/build/outputs/apk/debug/app-debug.apk
+          path: project/**/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
