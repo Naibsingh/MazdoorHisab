@@ -11,6 +11,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
 
     steps:
       - name: Checkout
@@ -27,13 +30,15 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Extract Android project
         run: |
           mkdir project
           unzip -q "$(find . -maxdepth 1 -name '*.zip' | head -n 1)" -d project
+
+      - name: Check Android SDK
+        run: |
+          ls "$ANDROID_HOME/platforms"
+          ls "$ANDROID_HOME/build-tools"
 
       - name: Build APK
         run: gradle -p project/MazdoorHisabAndroid assembleDebug
@@ -43,4 +48,3 @@ jobs:
         with:
           name: MazdoorHisab-APK
           path: project/MazdoorHisabAndroid/app/build/outputs/apk/debug/app-debug.apk
-          
