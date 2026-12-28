@@ -32,7 +32,7 @@ jobs:
           mkdir project
           echo "Repository files:"
           find . -maxdepth 3 -type f
-          ZIP_FILE=$(find . -type f -iname '*.zip' -not -path './.git/*' | head -n 1)
+          ZIP_FILE=ZIP_FILE="MazdoorHisab_New_Design_v4.zip"
           if [ -z "$ZIP_FILE" ]; then
             echo "ERROR: ZIP file not found in repository"
             exit 1
